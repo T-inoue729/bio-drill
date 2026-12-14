@@ -5,7 +5,7 @@ const setLS=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
 const shuf=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
 const uniq=a=>[...new Set(a)];
 const SUBJ={kiso:'生物基礎',bio:'生物'};
-const DR={know:{name:'基本知識・用語',desc:'しくみ・用語・実験を4択で',ic:'知'},fact:{name:'暗記（働き・分類）',desc:'細胞小器官・ホルモン・植物ホルモンなど',ic:'暗'},calc:{name:'計算',desc:'数値は毎回かわる',ic:'計'},graph:{name:'グラフの読み取り',desc:'酵素・血糖・個体群・遷移など',ic:'図'},exp:{name:'実験・考察',desc:'結果の表やデータから考える',ic:'験'}};
+const DR={know:{name:'基本知識・用語',desc:'しくみ・用語・実験を4択で',ic:'知'},fact:{name:'暗記（働き・分類）',desc:'細胞小器官・ホルモン・植物ホルモンなど',ic:'暗'},calc:{name:'計算',desc:'数値は毎回かわる',ic:'計'},graph:{name:'グラフの読み取り',desc:'酵素・血糖・個体群・遷移など',ic:'図'},exp:{name:'実験・考察',desc:'結果の表やデータから考える',ic:'験'},tf:{name:'正誤・組み合わせ',desc:'共通テスト形式（a〜dから選ぶ）',ic:'正'}};
 /* ===== 問題リストを作る ===== */
 const Q=[];
 K.forEach((r,i)=>Q.push({id:'k'+i,subj:r[0],unit:r[1],drill:'know',make:()=>({p:r[2],a:r[3],d:shuf(r[4]).slice(0,3),why:r[5]})}));
@@ -63,7 +63,7 @@ let mockMin=+LS('bio-drill-mockmin',15);if(![10,15,20].includes(mockMin))mockMin
 let mk=null;
 const fmtTime=s=>`${Math.floor(s/60)}:${String(s%60).padStart(2,'0')}`;
 function mockPick(){
- const pick10=[];const types=['know','fact','calc','graph','exp'];
+ const pick10=[];const types=['know','fact','calc','graph','exp','tf'];
  const base=sq().filter(q=>!unit||q.unit===unit);
  const used=new Set();
  types.forEach(t=>{shuf(base.filter(q=>q.drill===t)).slice(0,2).forEach(q=>{pick10.push(q);used.add(q.id)})});
