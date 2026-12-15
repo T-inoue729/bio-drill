@@ -5,7 +5,7 @@ const setLS=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
 const shuf=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
 const uniq=a=>[...new Set(a)];
 const SUBJ={kiso:'生物基礎',bio:'生物'};
-const DR={know:{name:'基本知識・用語',desc:'しくみ・用語・実験を4択で',ic:'知'},fact:{name:'暗記（働き・分類）',desc:'細胞小器官・ホルモン・植物ホルモンなど',ic:'暗'},calc:{name:'計算',desc:'数値は毎回かわる',ic:'計'},graph:{name:'グラフの読み取り',desc:'酵素・血糖・個体群・遷移など',ic:'図'},exp:{name:'実験・考察',desc:'結果の表やデータから考える',ic:'験'},tf:{name:'正誤・組み合わせ',desc:'共通テスト形式（a〜dから選ぶ）',ic:'正'}};
+const DR={know:{name:'基本知識・用語',desc:'しくみ・用語・実験を4択で',ic:'知'},fact:{name:'暗記（働き・分類）',desc:'細胞小器官・ホルモン・植物ホルモンなど',ic:'暗'},calc:{name:'計算',desc:'数値は毎回かわる',ic:'計'},graph:{name:'グラフの読み取り',desc:'酵素・血糖・個体群・遷移など',ic:'図'},exp:{name:'実験・考察',desc:'結果の表やデータから考える',ic:'験'},res:{name:'資料の読み取り',desc:'家系図・系統樹・食物網・DNA配列など',ic:'資'},tf:{name:'正誤・組み合わせ',desc:'共通テスト形式（a〜dから選ぶ）',ic:'正'}};
 /* ===== 問題リストを作る ===== */
 const Q=[];
 K.forEach((r,i)=>Q.push({id:'k'+i,subj:r[0],unit:r[1],drill:'know',make:()=>({p:r[2],a:r[3],d:shuf(r[4]).slice(0,3),why:r[5]})}));
@@ -29,20 +29,33 @@ let P=LS(KEY,{});
 let subj=LS(SKEY,'kiso');if(!SUBJ[subj])subj='kiso';
 let unit='';
 const mastered=id=>(P[id]?.s||0)>=2;
+/* ===== 間隔をあけた再出題・学習日の記録 ===== */
+const DAY=864e5,INTV=[1,3,7,14,30];
+const dueNow=p=>!!(p&&p.due&&p.due<=Date.now());
+const dkey=d=>{d=d||new Date();return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate()};
+let LOG=LS('bio-drill-days',{});
+function logDay(){const k=dkey();LOG[k]=(LOG[k]||0)+1;setLS('bio-drill-days',LOG)}
+const todayN=()=>LOG[dkey()]||0;
+const streak=()=>{let n=0,d=new Date();if(!LOG[dkey(d)])d=new Date(Date.now()-DAY);while(LOG[dkey(d)]){n++;d=new Date(d.getTime()-DAY)}return n};
+function record(id,ok){const p=P[id]||{s:0,n:0,w:0};p.n++;
+ if(ok){p.s++;p.last='ok';if(p.w>0){if(p.s>INTV.length)delete p.due;else p.due=Date.now()+INTV[p.s-1]*DAY}}
+ else{p.s=0;p.w++;p.last='ng';p.due=Date.now()}
+ P[id]=p;setLS(KEY,P);logDay();return p}
 const stat=qs=>({n:qs.length,m:qs.filter(q=>mastered(q.id)).length});
 const sq=()=>Q.filter(q=>q.subj===subj);
 const unitsOf=()=>uniq(sq().map(q=>q.unit));
-const pool=(t)=>{let a=sq();if(t==='wrong')return a.filter(q=>P[q.id]?.last==='ng');if(unit)a=a.filter(q=>q.unit===unit);return t==='all'?a:a.filter(q=>q.drill===t)};
+const pool=(t)=>{let a=sq();if(t==='wrong')return a.filter(q=>{const p=P[q.id];return p&&(p.last==='ng'||dueNow(p))});if(unit)a=a.filter(q=>q.unit===unit);return t==='all'?a:a.filter(q=>q.drill===t)};
 /* ===== 画面 ===== */
 function home(){
- const all=stat(sq()),wr=pool('wrong').length,us=unitsOf();
+ const all=stat(sq()),wl=pool('wrong'),wr=wl.length,ngc=wl.filter(q=>P[q.id].last==='ng').length,duc=wr-ngc,us=unitsOf();
  if(unit&&!us.includes(unit))unit='';
  $('app').innerHTML=`
  <header class="top"><div><h1>共通テスト 生物ドリル</h1><div class="sub">生物基礎・生物を、すきま時間のクイズで</div></div>
- <div class="total"><b>${all.m}</b> / ${all.n} 習得<div class="bar"><i style="width:${all.m/all.n*100}%"></i></div></div></header>
+ <div class="total"><b>${all.m}</b> / ${all.n} 習得<div class="bar"><i style="width:${all.m/all.n*100}%"></i></div><div class="sub">きょう ${todayN()}問${streak()>1?`・連続 ${streak()}日`:''}</div></div></header>
  <div class="seg">${Object.keys(SUBJ).map(k=>`<button data-s="${k}" aria-pressed="${k===subj}">${SUBJ[k]}</button>`).join('')}</div>
  <h2>範囲をえらぶ</h2><div class="chips"><button class="chip" data-u="" aria-pressed="${unit===''}">全範囲</button>${us.map(u=>`<button class="chip" data-u="${u}" aria-pressed="${unit===u}">${u}</button>`).join('')}</div>
- <div class="row2"><button class="big" data-go="all">ぜんぶ混ぜて10問</button><button class="big ghost" data-go="wrong" ${wr?'':'disabled'}>${wr?`復習する<small>まちがえた問題 あと${wr}問（最大10問）</small>`:`復習する<small>復習する問題はありません</small>`}</button></div>
+ <div class="row2"><button class="big" data-go="all">ぜんぶ混ぜて10問</button><button class="big ghost" data-go="wrong" ${wr?'':'disabled'}>${wr?`復習する<small>まちがえた問題 ${ngc}問${duc?`・復習の日が来た問題 ${duc}問`:''}（1回10問まで）</small>`:`復習する<small>復習する問題はありません</small>`}</button></div>
+ <div class="row2"><button class="big ghost" id="stt">学習の記録<small>単元ごとの正答率・習得数・復習の予定</small></button></div>
 
  <h2>模擬テスト</h2><div class="card mockc"><span class="ic">模</span><span class="tx"><b>共通テスト形式 模擬10問</b><small>各ドリルからまんべんなく。時間を計って解き、終わってから採点します</small><span class="chips" style="margin-top:8px">${[10,15,20].map(m=>`<button class="chip" data-mm="${m}" aria-pressed="${m===mockMin}">${m}分</button>`).join('')}</span><button class="big" id="mgo" style="margin-top:8px">スタート</button>${(()=>{const H=LS('bio-drill-mock',[]).filter(h=>h.s===subj).slice(-3).reverse();return H.length?`<span class="n">最近：${H.map(h=>`${h.d} ${h.sc}/${h.n}（${fmtTime(h.sec)}）`).join('　')}</span>`:''})()}</span></div>
  <h2>ドリルをえらぶ</h2><div class="grid">${Object.keys(DR).map(t=>{const qs=pool(t),s=stat(qs);
@@ -55,15 +68,44 @@ function home(){
  document.querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>{subj=b.dataset.s;unit='';setLS(SKEY,subj);home()});
  document.querySelectorAll('[data-u]').forEach(b=>b.onclick=()=>{unit=b.dataset.u;home()});
  document.querySelectorAll('[data-mm]').forEach(b=>b.onclick=()=>{mockMin=+b.dataset.mm;setLS('bio-drill-mockmin',mockMin);home()});
- $('mgo').onclick=mockStart;
+ $('mgo').onclick=mockStart;$('stt').onclick=stats;
  backup();
+}
+
+/* ===== 学習の記録（単元ごとの正答率・復習の予定） ===== */
+function agg(arr){let n=0,c=0,tried=0,m=0;arr.forEach(q=>{const p=P[q.id];if(p&&p.n){tried++;n+=p.n;c+=p.n-p.w}if(mastered(q.id))m++});return{N:arr.length,tried,n,c,m,rate:n?Math.round(c*100/n):null}}
+function srow(label,a,extra){const wk=a.rate!==null&&a.n>=5&&a.rate<60;
+ return `<div class="srow"><div class="sl"><span><b>${label}</b>${wk?'<span class="wk">弱点</span>':''}</span>${extra||''}</div><span class="bar"><i style="width:${a.N?a.m/a.N*100:0}%"></i></span>
+ <div class="sn">習得 ${a.m} / ${a.N}　挑戦 ${a.tried}問　${a.rate===null?'正答率 ―':`正答率 <b class="${a.rate<60?'lowr':''}">${a.rate}％</b>（${a.c} / ${a.n}回）`}</div></div>`}
+function reportText(){const d=new Date(),L=[`生物ドリル 学習レポート（${d.getFullYear()}/${d.getMonth()+1}/${d.getDate()}）`,`きょう ${todayN()}問／連続 ${streak()}日`];
+ Object.keys(SUBJ).forEach(k=>{const qs=Q.filter(q=>q.subj===k),a=agg(qs);L.push('',`【${SUBJ[k]}】習得 ${a.m}/${a.N}　正答率 ${a.rate===null?'―':a.rate+'％'}（${a.c}/${a.n}回）`);
+  uniq(qs.map(q=>q.unit)).forEach(u=>{const b=agg(qs.filter(q=>q.unit===u));L.push(`・${u}：習得 ${b.m}/${b.N}　正答率 ${b.rate===null?'―':b.rate+'％'}（挑戦 ${b.tried}問）`)})});
+ const H=LS('bio-drill-mock',[]).slice(-5);if(H.length)L.push('',`模擬テスト（直近）：${H.map(h=>`${h.d} ${SUBJ[h.s]||''} ${h.sc}/${h.n}`).join('、')}`);return L.join('\n')}
+function stats(){
+ const qs=sq(),a=agg(qs),now=Date.now();
+ const dueCnt=qs.filter(q=>{const p=P[q.id];return p&&(p.last==='ng'||dueNow(p))}).length;
+ const wk=qs.filter(q=>{const p=P[q.id];return p&&p.due&&p.due>now&&p.due<=now+7*DAY}).length;
+ const H=LS('bio-drill-mock',[]).filter(h=>h.s===subj).slice(-5).reverse();
+ $('app').innerHTML=`<div class="qh"><button class="back" id="sb">◀ ホーム</button><span class="tag">学習の記録</span></div>
+ <div class="seg">${Object.keys(SUBJ).map(k=>`<button data-s2="${k}" aria-pressed="${k===subj}">${SUBJ[k]}</button>`).join('')}</div>
+ <div class="stat3"><div><b>${todayN()}</b>きょうの問題数</div><div><b>${streak()}</b>連続日数</div><div><b>${a.rate===null?'―':a.rate+'％'}</b>これまでの正答率</div></div>
+ <h2>復習の予定</h2><div class="rule">いま復習する問題：<b>${dueCnt}問</b>　／　今後7日以内に復習の日が来る問題：<b>${wk}問</b><br><small>まちがえた問題は、すぐに「復習する」に入り、正解するたびに、1日後・3日後・7日後・14日後・30日後と、間隔をあけて再出題されます。</small></div>
+ <h2>単元ごとの正答率</h2>${unitsOf().map(u=>srow(u,agg(qs.filter(q=>q.unit===u)),`<button class="btn sm" data-su="${u}">この単元を解く</button>`)).join('')}
+ <h2>ドリルごとの正答率</h2>${Object.keys(DR).map(t=>{const x=agg(qs.filter(q=>q.drill===t));return x.N?srow(DR[t].name,x):''}).join('')}
+ ${H.length?`<h2>模擬テストの記録</h2><div class="rule">${H.map(h=>`${h.d}　<b>${h.sc} / ${h.n}</b>（${fmtTime(h.sec)}）`).join('<br>')}</div>`:''}
+ <div class="tools"><button class="btn" id="rpt">レポートをコピー</button><span id="rpm"></span></div><p class="sub">レポートは、先生や保護者に見せるための、文字だけのまとめです。</p>`;
+ $('sb').onclick=home;
+ document.querySelectorAll('[data-s2]').forEach(b=>b.onclick=()=>{subj=b.dataset.s2;unit='';setLS(SKEY,subj);stats()});
+ document.querySelectorAll('[data-su]').forEach(b=>b.onclick=()=>{unit=b.dataset.su;start('all')});
+ $('rpt').onclick=async()=>{const t=reportText();try{await navigator.clipboard.writeText(t);$('rpm').textContent='コピーしました'}catch(e){prompt('コピーしてください',t)}};
+ window.scrollTo(0,0);
 }
 /* ===== 模擬テスト（10問・時間つき） ===== */
 let mockMin=+LS('bio-drill-mockmin',15);if(![10,15,20].includes(mockMin))mockMin=15;
 let mk=null;
 const fmtTime=s=>`${Math.floor(s/60)}:${String(s%60).padStart(2,'0')}`;
 function mockPick(){
- const pick10=[];const types=['know','fact','calc','graph','exp','tf'];
+ const pick10=[];const types=['know','fact','calc','graph','exp','tf','res'];
  const base=sq().filter(q=>!unit||q.unit===unit);
  const used=new Set();
  types.forEach(t=>{shuf(base.filter(q=>q.drill===t)).slice(0,2).forEach(q=>{pick10.push(q);used.add(q.id)})});
@@ -104,7 +146,7 @@ function mfinish(timeup){
  let sc=0;const byU={};
  mk.qs.forEach(x=>{const ok=x.ans>=0&&x.opts[x.ans]===x.m.a;x.ok=ok;if(ok)sc++;
   (byU[x.q.unit]=byU[x.q.unit]||{n:0,ok:0}).n++;if(ok)byU[x.q.unit].ok++;
-  if(x.ans>=0){const p=P[x.q.id]||{s:0,n:0,w:0};p.n++;if(ok){p.s++;p.last='ok'}else{p.s=0;p.w++;p.last='ng'}P[x.q.id]=p}});
+  if(x.ans>=0)record(x.q.id,ok)});
  setLS(KEY,P);
  const H=LS('bio-drill-mock',[]);const d=new Date();H.push({d:`${d.getMonth()+1}/${d.getDate()}`,s:subj,sc,n,sec:used});setLS('bio-drill-mock',H.slice(-20));
  const miss=mk.qs.filter(x=>!x.ok);
@@ -119,8 +161,9 @@ function mfinish(timeup){
 let run=null;
 function start(t){
  const pl=pool(t);if(!pl.length)return;
- const ng=shuf(pl.filter(q=>!mastered(q.id))),ok=shuf(pl.filter(q=>mastered(q.id)));
- run={t,qs:[...ng,...ok].slice(0,10),i:0,sc:0,miss:[]};show();
+ let qs;if(t==='wrong')qs=pl.slice().sort((a,b)=>(P[a.id].due||0)-(P[b.id].due||0));
+ else{const ng=shuf(pl.filter(q=>!mastered(q.id))),ok=shuf(pl.filter(q=>mastered(q.id)));qs=[...ng,...ok]}
+ run={t,qs:qs.slice(0,10),i:0,sc:0,miss:[]};show();
 }
 function show(){
  const q=run.qs[run.i],m=q.make();run.cur={q,m,opts:shuf([m.a,...m.d]),done:false};
@@ -137,7 +180,7 @@ function show(){
 }
 function answer(i){
  const c=run.cur;if(c.done)return;c.done=true;const q=c.q,m=c.m,ok=c.opts[i]===m.a;
- const p=P[q.id]||{s:0,n:0,w:0};p.n++;if(ok){p.s++;p.last='ok';run.sc++}else{p.s=0;p.w++;p.last='ng';run.miss.push({q,m})}P[q.id]=p;setLS(KEY,P);
+ record(q.id,ok);if(ok)run.sc++;else run.miss.push({q,m});
  document.querySelectorAll('.opt').forEach((b,j)=>{b.disabled=true;if(c.opts[j]===m.a)b.classList.add('ok');else if(j===i)b.classList.add('ng')});
  $('fb').innerHTML=`<div class="fb ${ok?'ok':'ng'}"><b>${ok?'○ 正解！':'× 残念'}</b><div>${ok?'':'正解：<b>'+m.a+'</b><br>'}${m.why}</div></div>
  <button class="big" id="nx">${run.i+1<run.qs.length?'次の問題へ':'結果を見る'}</button>`;

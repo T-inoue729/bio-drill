@@ -3,7 +3,7 @@ const sam=(f,a,b,n=40)=>Array.from({length:n+1},(_,i)=>{const x=a+(b-a)*i/n;retu
 const perms=a=>a.length<2?[a]:a.flatMap((x,i)=>perms([...a.slice(0,i),...a.slice(i+1)]).map(p=>[x,...p]));
 const optsOf=(ans,all)=>({a:ans,d:shuf(all.filter(x=>x!==ans)).slice(0,3)});
 function lineSvg(o){const W=320,H=210,L=46,R=14,T=14,B=40,[x0,x1]=o.xr,[y0,y1]=o.yr;const X=x=>L+(x-x0)/(x1-x0)*(W-L-R),Y=y=>H-B-(y-y0)/(y1-y0)*(H-T-B);
- let s=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${o.alt}" style="width:100%;max-width:360px;color:var(--ink)"><path d="M${L} ${T}V${H-B}H${W-R}" stroke="currentColor" fill="none" stroke-width="1.4"/><g fill="currentColor" font-size="10.5">`;
+ let s=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${o.alt}" style="display:block;margin:6px 0;width:100%;max-width:360px;color:var(--ink)"><path d="M${L} ${T}V${H-B}H${W-R}" stroke="currentColor" fill="none" stroke-width="1.4"/><g fill="currentColor" font-size="10.5">`;
  if(o.xt)for(let v=x0;v<=x1+1e-9;v+=o.xt)s+=`<path d="M${X(v)} ${H-B}v4" stroke="currentColor"/><text x="${X(v)}" y="${H-B+15}" text-anchor="middle">${f3(v)}</text>`;
  (o.yv||[]).forEach(v=>s+=`<path d="M${L-3} ${Y(v)}h3" stroke="currentColor"/><text x="${L-5}" y="${Y(v)+4}" text-anchor="end">${f3(v)}</text>`);
  s+=`<text x="${(L+W-R)/2}" y="${H-5}" text-anchor="middle">${o.xl}</text><text transform="translate(11 ${(T+H-B)/2}) rotate(-90)" text-anchor="middle">${o.yl}</text></g>`;
