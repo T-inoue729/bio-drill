@@ -1,5 +1,5 @@
 /* ===== 正誤・組み合わせ（共通テスト形式）。暗記表（F）から、毎回ちがう組み合わせで自動生成する ===== */
-const BLK=new Set(['kiso|特徴・構造','kiso|意味（代謝）','kiso|働き','kiso|免疫での働き','kiso|血管の特徴','kiso|腎臓の構造のはたらき','kiso|バイオームの特徴','kiso|遷移の段階の特徴','bio|輸送の特徴','bio|意味（タンパク質）','bio|役割（物質）','bio|説明（代謝）','bio|用語の意味','bio|説明（DNA複製）','bio|減数分裂の特徴','bio|役割（発生の遺伝子・因子）','bio|分化してできるもの','bio|意味（遺伝の用語）','bio|眼の構造のはたらき','bio|光受容体の作用','bio|説明（進化の概念）','bio|例（進化・器官）','bio|特徴（ドメイン）','bio|おもな働き']); /* 内容が重なり、正誤が一つに決まらない表は除く */
+const BLK=new Set([]); /* 内容が重なり、正誤が一つに決まらない表は除く */
 (()=>{const gs={};F.forEach(r=>{const k=r[0]+'|'+r[1]+'|'+r[3];(gs[k]=gs[k]||[]).push(r)});
  const L=['a','b','c','d'],st=(n,v)=>`${n} ： ${v}`;let n=0;
  Object.values(gs).forEach(rs=>{const seen=new Set();const rows=rs.filter(r=>!seen.has(r[4])&&seen.add(r[4]));
