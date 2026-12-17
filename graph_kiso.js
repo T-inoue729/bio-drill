@@ -2,11 +2,11 @@
 const sam=(f,a,b,n=40)=>Array.from({length:n+1},(_,i)=>{const x=a+(b-a)*i/n;return[x,f(x)]});
 const perms=a=>a.length<2?[a]:a.flatMap((x,i)=>perms([...a.slice(0,i),...a.slice(i+1)]).map(p=>[x,...p]));
 const optsOf=(ans,all)=>({a:ans,d:shuf(all.filter(x=>x!==ans)).slice(0,3)});
-function lineSvg(o){const W=320,H=210,L=46,R=14,T=14,B=40,[x0,x1]=o.xr,[y0,y1]=o.yr;const X=x=>L+(x-x0)/(x1-x0)*(W-L-R),Y=y=>H-B-(y-y0)/(y1-y0)*(H-T-B);
+function lineSvg(o){const W=320,H=210,L=46,R=14,T=28,B=40,[x0,x1]=o.xr,[y0,y1]=o.yr;const X=x=>L+(x-x0)/(x1-x0)*(W-L-R),Y=y=>H-B-(y-y0)/(y1-y0)*(H-T-B);
  let s=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${o.alt}" style="display:block;margin:6px 0;width:100%;max-width:360px;color:var(--ink)"><path d="M${L} ${T}V${H-B}H${W-R}" stroke="currentColor" fill="none" stroke-width="1.4"/><g fill="currentColor" font-size="10.5">`;
  if(o.xt)for(let v=x0;v<=x1+1e-9;v+=o.xt)s+=`<path d="M${X(v)} ${H-B}v4" stroke="currentColor"/><text x="${X(v)}" y="${H-B+15}" text-anchor="middle">${f3(v)}</text>`;
  (o.yv||[]).forEach(v=>s+=`<path d="M${L-3} ${Y(v)}h3" stroke="currentColor"/><text x="${L-5}" y="${Y(v)+4}" text-anchor="end">${f3(v)}</text>`);
- s+=`<text x="${(L+W-R)/2}" y="${H-5}" text-anchor="middle">${o.xl}</text><text transform="translate(11 ${(T+H-B)/2}) rotate(-90)" text-anchor="middle">${o.yl}</text></g>`;
+ s+=`<text x="${(L+W-R)/2}" y="${H-5}" text-anchor="middle">${o.xl}</text><text x="${L}" y="13" text-anchor="start" font-weight="600">${o.yl}</text></g>`;
  o.ser.forEach(a=>{s+=`<path d="${a.pts.map((p,i)=>(i?'L':'M')+X(p[0]).toFixed(1)+' '+Y(p[1]).toFixed(1)).join('')}" fill="none" stroke="${a.c}" stroke-width="2.6"${a.dash?' stroke-dasharray="6 4"':''}/>`;if(a.lab)s+=`<text x="${X(a.lab[1]).toFixed(1)}" y="${Y(a.lab[2]).toFixed(1)}" font-size="14" font-weight="700" fill="${a.c}" text-anchor="middle">${a.lab[0]}</text>`});
  return s+'</svg>'}
 const tbl=r=>`<table style="border-collapse:collapse;margin:8px 0;font-size:14px">${r.map((x,i)=>'<tr>'+x.map(c=>`<${i?'td':'th'} style="border:1px solid var(--line);padding:4px 8px;text-align:center">${c}</${i?'td':'th'}>`).join('')+'</tr>').join('')}</table>`;
@@ -16,7 +16,7 @@ GG('g2','体内環境の維持','食後の血糖濃度とホルモン',()=>{cons
  const a=sw?ins:gl,b=sw?gl:ins;
  const svg=lineSvg({xr:[0,6],yr:[0,2.2],xt:1,xl:'食後の時間（時間）',yl:'濃度（相対値）',alt:'食後の血糖濃度とホルモン濃度',ser:[{pts:a,c:'#1b6f7a',lab:['A',sw?2.4:.8,sw?1.05:1.95]},{pts:b,c:'#b3261e',dash:1,lab:['B',sw?.8:2.4,sw?1.95:1.05]}]});
  const c=['A：血糖濃度，B：インスリン濃度','A：インスリン濃度，B：血糖濃度','A：血糖濃度，B：グルカゴン濃度','A：グルカゴン濃度，B：血糖濃度'];
- return{p:`健康なヒトが食事をしたあとの、血糖濃度と、血糖濃度の調節に関わるホルモンの濃度の変化を、A・Bのグラフに示した。A・Bの組み合わせとして正しいものはどれか。<br>${svg}`,...optsOf(c[sw?1:0],c),why:`食後は血糖濃度が先に上がり、それに応じてすい臓のB細胞がインスリンを分泌する。インスリン濃度の変化は血糖濃度より遅れて現れ、血糖濃度を下げる。グルカゴンは血糖濃度が高い間は分泌が抑えられる。`}});
+ return{p:`健康なヒトが食事をしたあとの、血糖濃度と、血糖濃度の調節に関わるホルモンの濃度の変化を、A・Bのグラフに示した。A・Bの組み合わせとして正しいものはどれか。<br>${svg}`,...optsOf(c[sw?1:0],c),why:`食後は血糖濃度が先に上がり、それに応じてすい臓のβ（B）細胞がインスリンを分泌する。インスリン濃度の変化は血糖濃度より遅れて現れ、血糖濃度を下げる。グルカゴンは血糖濃度が高い間は分泌が抑えられる。`}});
 GG('g3','細胞と遺伝子','酵素の最適温度',()=>{const T=pick([30,35,40,45]);const f=x=>x<=T?100*(x/T)**2:Math.max(0,100*(1-((x-T)/12)**2));
  const svg=lineSvg({xr:[0,60],yr:[0,110],xt:10,xl:'温度（℃）',yl:'反応速度（相対値）',alt:'温度と酵素の反応速度',ser:[{pts:sam(f,0,60,60),c:'#1b6f7a'}]});
  return{p:`次のグラフは、ある酵素の反応速度と温度の関係を表す。この酵素の最適温度は約何℃か。<br>${svg}`,...mkNum(T,[T-10,T+10,T+5],' ℃'),why:`反応速度が最大になる温度が最適温度（<b>${T} ℃</b>）。これより高温では、酵素の主成分であるタンパク質が変性して失活し、反応速度が急に下がる。`}});

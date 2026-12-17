@@ -4,7 +4,10 @@ const pick=a=>a[Math.floor(Math.random()*a.length)];
 const f3=x=>String(Number(x.toPrecision(3)));
 function mkNum(ans,wr,u=''){const s=x=>f3(x)+u,A=s(ans),seen=new Set([A]),d=[];const add=x=>{if(!isFinite(x)||x<=0)return;const t=s(x);if(!seen.has(t)){seen.add(t);d.push(t)}};wr.forEach(add);[2,.5,10,.1,3,1.5].forEach(k=>{if(d.length<3)add(ans*k)});return{a:A,d:d.slice(0,3)}}
 const CALC=[],DQ=[];
-const G=(id,subj,unit,name,fn,drill)=>CALC.push({id,subj,unit,name,fn,drill});
+const normText=h=>String(h).split(/(<[^>]*>)/).map((s,i)=>i%2?s:s.replace(/(^|[\s（(：:，、＝=＋−\[|])-(?=\d)/g,'$1−').replace(/(^|[\s（(：:，、])\+(?=\d)/g,'$1＋').replace(/(\d)\+(?=\d)/g,'$1＋')).join('');
+const normQ=q=>{q.p=normText(q.p);q.a=normText(q.a);q.d=q.d.map(normText);q.why=normText(q.why);return q};
+const mn=n=>String(n).replace('-','−');
+const G=(id,subj,unit,name,fn,drill)=>CALC.push({id,subj,unit,name,fn:()=>normQ(fn()),drill});
 G('b1','kiso','細胞と遺伝子','DNAの塩基の割合',()=>{const x=pick([10,15,20,22,28,30,35]);const a=50-x;
  return{p:`二本鎖DNAで、アデニン（A）が全塩基の ${x}％ を占めた。グアニン（G）は何％か。`,...mkNum(a,[x,100-x,100-2*x],'％'),why:`A＝T なので A＋T＝${2*x}％。残り ${100-2*x}％ が G＋C で、G＝C なので G＝<b>${a}％</b>。`}});
 G('b2','kiso','多様性と生態系','標識再捕法',()=>{const M=pick([40,50,80,100]),m=pick([5,8,10,20]),k=rnd(3,8),n=m*k,N=M*k;
@@ -15,10 +18,10 @@ G('b4','bio','代謝','見かけと真の光合成速度',()=>{const a=rnd(4,12)
  return{p:`ある植物の見かけの光合成速度（CO₂吸収速度）が ${a}、呼吸速度が ${r}（単位はいずれも mg/時）のとき、真の光合成速度はいくらか。`,...mkNum(a+r,[a-r,a,r],' mg/時'),why:`真の光合成速度＝見かけの光合成速度＋呼吸速度＝${a}＋${r}＝<b>${a+r}</b>。`}});
 G('b5','bio','生態と進化','ハーディ・ワインベルクの法則',()=>{const q=pick([.1,.2,.3,.4,.5,.6]),p=+(1-q).toFixed(1),aa=+(q*q).toFixed(2),het=+(2*p*q).toFixed(2);
  return{p:`ある集団で、劣性ホモ接合体（aa）の頻度が ${aa} だった。ハーディ・ワインベルクの法則が成り立つとき、ヘテロ接合体（Aa）の頻度はいくらか。`,...mkNum(het,[q,p*p,aa],''),why:`aa＝q²＝${aa} より q＝${q}、p＝${p}。Aa＝2pq＝2×${p}×${q}＝<b>${het}</b>。`}});
-G('g1','bio','代謝','光−光合成曲線（グラフ）',()=>{const r=rnd(1,4)*2,p=rnd(3,8)*2,W=300,H=190,L=44,B=28,T=14;const xs=x=>L+x*(W-L-10)/10,ys=y=>H-B-(y+r)*(H-B-T)/(p+r+4);
+G('g1','bio','代謝','光−光合成曲線（グラフ）',()=>{const r=rnd(1,4)*2,p=rnd(3,8)*2,W=300,H=190,L=44,B=28,T=28;const xs=x=>L+x*(W-L-10)/10,ys=y=>H-B-(y+r)*(H-B-T)/(p+r+4);
  const pts=[[0,-r],[6,p],[10,p]].map(([x,y])=>xs(x)+' '+ys(y)).join(' L');
- const svg=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="光の強さと二酸化炭素吸収速度のグラフ" style="display:block;margin:6px 0;width:100%;max-width:340px;color:var(--ink)"><g stroke="currentColor" fill="none"><path d="M${L} ${T}V${H-B}M${L} ${ys(0)}H${W-10}" stroke-width="1.5"/><path d="M${xs(0)} ${ys(-r)}L${xs(6)} ${ys(p)}L${xs(10)} ${ys(p)}" stroke="#1b6f7a" stroke-width="3"/><path d="M${L} ${ys(p)}H${xs(6)}" stroke-dasharray="4 3"/></g><g fill="currentColor" font-size="11" text-anchor="end"><text x="${L-4}" y="${ys(p)+4}">${p}</text><text x="${L-4}" y="${ys(0)+4}">0</text><text x="${L-4}" y="${ys(-r)+4}">−${r}</text></g><text x="${(L+W)/2}" y="${H-6}" font-size="11" text-anchor="middle" fill="currentColor">光の強さ →</text><text transform="translate(12 ${(T+H-B)/2}) rotate(-90)" font-size="11" text-anchor="middle" fill="currentColor">CO₂吸収速度</text></svg>`;
- return{p:`次のグラフは、ある植物の光の強さとCO₂吸収速度（mg/時）の関係を表す。光飽和点以上での、真の光合成速度はいくらか。<br>${svg}`,...mkNum(p+r,[p,r,p-r],' mg/時'),why:`光の強さが0のとき −${r} なので呼吸速度は ${r}。光飽和点以上の見かけの光合成速度は ${p}。真の光合成速度＝${p}＋${r}＝<b>${p+r}</b>。`}},'graph');
+ const svg=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="光の強さと二酸化炭素吸収速度のグラフ" style="display:block;margin:6px 0;width:100%;max-width:340px;color:var(--ink)"><g stroke="currentColor" fill="none"><path d="M${L} ${T}V${H-B}M${L} ${ys(0)}H${W-10}" stroke-width="1.5"/><path d="M${xs(0)} ${ys(-r)}L${xs(6)} ${ys(p)}L${xs(10)} ${ys(p)}" stroke="#1b6f7a" stroke-width="3"/><path d="M${L} ${ys(p)}H${xs(6)}" stroke-dasharray="4 3"/></g><g fill="currentColor" font-size="11" text-anchor="end"><text x="${L-4}" y="${ys(p)+4}">${p}</text><text x="${L-4}" y="${ys(0)+4}">0</text><text x="${L-4}" y="${ys(-r)+4}">−${r}</text></g><text x="${(L+W)/2}" y="${H-6}" font-size="11" text-anchor="middle" fill="currentColor">光の強さ →</text><text x="${L}" y="12" font-size="11" fill="currentColor">CO₂吸収速度（mg/時）</text></svg>`;
+ return{p:`次のグラフは、ある植物の光の強さとCO₂吸収速度（mg/時）の関係を表す。光飽和点以上での、真の光合成速度はいくらか。<br>${svg}`,...mkNum(p+r,[p-r,2*r,p+2*r],' mg/時'),why:`光の強さが0のとき −${r} なので呼吸速度は ${r}。光飽和点以上の見かけの光合成速度は ${p}。真の光合成速度＝${p}＋${r}＝<b>${p+r}</b>。`}},'graph');
 G('b6','kiso','細胞と遺伝子','分裂期の長さ（細胞周期）',()=>{const T=pick([16,20,24,30]),t=pick([100,200,400]),n=pick([4,5,8,10,12,20]),a=T*n/t;
  return{p:`細胞周期が ${T} 時間の細胞を顕微鏡で観察すると、${t} 個の細胞のうち ${n} 個が分裂期だった。分裂期の長さは約何時間か。（細胞は同じ割合で分裂しているとする）`,...mkNum(a,[T*n/(t-n),n,T/n],' 時間'),why:`分裂期の細胞の割合＝周期に占める分裂期の割合。${T}×${n}÷${t}＝<b>${f3(a)} 時間</b>。`}});
 G('b7','kiso','細胞と遺伝子','ミクロメーターによる大きさの測定',()=>{const n=pick([10,20,25]),m=pick([6,8,12,15,16]),x=pick([4,5,8,10,12]),a=x*10*m/n;
