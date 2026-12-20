@@ -61,7 +61,7 @@ function home(){
  <h2>ドリルをえらぶ</h2><div class="grid">${Object.keys(DR).map(t=>{const qs=pool(t),s=stat(qs);
   return `<button class="card" data-go="${t}" ${qs.length?'':'disabled'}><span class="ic">${DR[t].ic}</span><span class="tx"><b>${DR[t].name}</b><small>${DR[t].desc}</small>
   <span class="n">${s.m} / ${s.n} 習得</span><span class="bar"><i style="width:${s.n?s.m/s.n*100:0}%"></i></span></span></button>`}).join('')}</div>
- <div class="tools"><button class="btn" id="exp">記録を書き出す</button><button class="btn" id="imp">記録を読み込む</button><button class="btn" id="rst">記録をリセット</button></div>
+ <div class="tools"><button class="btn" id="exp">記録を書き出す</button><button class="btn" id="imp">記録を読み込む</button><button class="btn" id="rst">記録をリセット</button><button class="btn" id="fxb">演出：${FX.on()?'オン':'オフ'}</button></div>
  <div id="bk" hidden><div id="bkh" class="sub"></div><textarea id="bkt" rows="4"></textarea><div class="tools"><button class="btn" id="bkok"></button><button class="btn" id="bkx">閉じる</button><span id="bkm"></span></div></div>
  <p class="foot">共通テスト範囲の学習用に作成した問題です（問題文・解説は独自作成）。2回続けて正解すると「習得」。計算問題は数値が毎回かわります。内容は教科書・参考書で確認してください。</p>`;
  document.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>start(b.dataset.go));
@@ -70,6 +70,7 @@ function home(){
  document.querySelectorAll('[data-mm]').forEach(b=>b.onclick=()=>{mockMin=+b.dataset.mm;setLS('bio-drill-mockmin',mockMin);home()});
  $('mgo').onclick=mockStart;$('stt').onclick=stats;
  backup();
+ $('fxb').onclick=()=>{setLS('bio-drill-fx',FX.on()?'off':'on');home();if(FX.on())FX.pop('🎉 演出オン！')};
 }
 
 /* ===== 学習の記録（単元ごとの正答率・復習の予定） ===== */
@@ -178,8 +179,20 @@ function show(){
  document.querySelectorAll('.opt').forEach(b=>b.onclick=()=>answer(+b.dataset.i));
  window.scrollTo(0,0);
 }
+let STK=0;
+function cheer(ok){
+ if(ok){STK++;
+  if(STK%10===0)FX.big('🏆 '+STK+'連続正解！！ 天才！');
+  else if(STK%5===0)FX.big('🎊 '+STK+'連続正解！');
+  else if(STK>=7)FX.pop('🔥 '+STK+'連続！止まらない！',4);
+  else if(STK>=5)FX.pop('🌟 '+STK+'連続！すごい！',3);
+  else if(STK>=3)FX.pop('✨ '+STK+'連続！いいね！',2);
+  else FX.pop(['🎉 正解！','🎯 ばっちり！'][STK%2],1)
+ }else{const lost=STK>=3;
+  FX.oops(lost?'😢 '+STK+'連続でストップ… 次はいける！':['😣 残念…','💪 次はいける！','🔥 もっと頑張れ！','🌱 ここから伸びる！'][(run.i+String(run.cur.q.id).length)%4],lost);STK=0}
+}
 function answer(i){
- const c=run.cur;if(c.done)return;c.done=true;const q=c.q,m=c.m,ok=c.opts[i]===m.a;
+ const c=run.cur;if(c.done)return;c.done=true;const q=c.q,m=c.m,ok=c.opts[i]===m.a;cheer(ok);
  record(q.id,ok);if(ok)run.sc++;else run.miss.push({q,m});
  document.querySelectorAll('.opt').forEach((b,j)=>{b.disabled=true;if(c.opts[j]===m.a)b.classList.add('ok');else if(j===i)b.classList.add('ng')});
  $('fb').innerHTML=`<div class="fb ${ok?'ok':'ng'}"><b>${ok?'○ 正解！':'× 残念'}</b><div>${ok?'':'正解：<b>'+m.a+'</b><br>'}${m.why}</div></div>
@@ -196,6 +209,7 @@ function result(){
  <p class="sub" id="pend">${w?`復習待ち：あと${w}問`:'復習待ち：なし'}</p>
  <div class="row2">${run.t==='wrong'&&!w?'':`<button class="big" id="again">${run.t==='wrong'?'もう一度（次の復習へ）':'もう10問'}</button>`}<button class="big ghost" id="hm">ホーム</button></div>`;
  if($('again'))$('again').onclick=()=>start(run.t);$('hm').onclick=home;
+ if(s===n&&n>=5)setTimeout(()=>FX.big('🎊 全問正解！おめでとう！'),250);
  window.scrollTo(0,0);
 }
 function backup(){
